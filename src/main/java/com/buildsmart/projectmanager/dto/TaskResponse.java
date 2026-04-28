@@ -19,6 +19,8 @@ public class TaskResponse {
     private String assignedDepartment;
     @Schema(description = "User ID of the assigned user (from IAM service)", example = "USR001")
     private String assignedTo;
+    @Schema(description = "User ID of the project manager who assigned the task", example = "BSVM001")
+    private String assignedBy;
     private LocalDate plannedStart;
     private LocalDate plannedEnd;
     private LocalDate actualStart;

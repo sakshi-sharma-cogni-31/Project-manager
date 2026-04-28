@@ -9,9 +9,7 @@ import java.util.Map;
 
 
 @FeignClient(
-    name = "inventory-service",
-    url = "${feign.client.inventory-service.url:http://localhost:8083}",
-    configuration = FeignClientConfig.class
+    name = "inventory-service"
 )
 public interface InventoryServiceClient {
 

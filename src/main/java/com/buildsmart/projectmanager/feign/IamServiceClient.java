@@ -7,9 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 
 @FeignClient(
-        name = "iam-service",
-        url = "${iam.service.url:http://localhost:8082}",
-        configuration = FeignClientConfig.class
+        name = "iam-service"
 )
 public interface IamServiceClient {
 

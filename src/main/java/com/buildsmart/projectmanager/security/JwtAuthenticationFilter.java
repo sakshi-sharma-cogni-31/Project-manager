@@ -66,9 +66,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 }
 
-                String principal = profileResponse.data().email() != null
-                        ? profileResponse.data().email()
-                        : profileResponse.data().userId();
+                String principal = profileResponse.data().userId();
 
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                         principal,

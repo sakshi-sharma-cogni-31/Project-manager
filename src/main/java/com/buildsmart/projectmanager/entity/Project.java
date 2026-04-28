@@ -44,6 +44,9 @@ public class Project {
     @Column(nullable = false)
     private Double budget;
 
+    @Column(name = "created_by", length = 120)
+    private String createdBy;
+
     // removed createdBy (User) field as User entity is being removed
 
     @Column(nullable = false)

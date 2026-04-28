@@ -11,11 +11,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -54,6 +57,7 @@ public class ProjectService {
             .endDate(request.getEndDate())
             .status(ProjectStatus.PLANNING)
             .budget(request.getBudget())
+            .createdBy(resolveCreatedBy())
             .build();
 
         project = projectRepository.save(project);
@@ -161,12 +165,36 @@ public class ProjectService {
 
     @Transactional
     public TaskResponse createTask(String projectId, CreateTaskRequest request) {
+        if (request.getAssignedDepartment() == null) {
+            throw new InvalidTaskAssignmentException(
+                "Invalid assigned department",
+                "Assigned department is required and must match a valid department code."
+            );
+        }
+
         // Validate assignedTo user exists in IAM
         IamAllUsersResponse usersResponse = iamServiceClient.getAllUsers(null); // null for Authorization, Feign config injects token
-        boolean userExists = usersResponse.data().stream()
-                .anyMatch(user -> user.userId().equals(request.getAssignedTo()));
-        if (!userExists) {
+        IamUserProfile assignedUser = usersResponse.data().stream()
+                .filter(user -> user.userId().equals(request.getAssignedTo()))
+                .findFirst()
+                .orElse(null);
+        if (assignedUser == null) {
             throw new UserNotFoundException(request.getAssignedTo());
+        }
+
+        String assignedUserRole = assignedUser.role() == null ? "" : assignedUser.role().toUpperCase(Locale.ROOT);
+        if (DepartmentCode.PROJECT_MANAGER.name().equals(assignedUserRole)) {
+            throw new InvalidTaskAssignmentException(
+                "Invalid task assignment",
+                "Tasks cannot be assigned to users with role PROJECT_MANAGER."
+            );
+        }
+
+        if (!request.getAssignedDepartment().name().equals(assignedUserRole)) {
+            throw new InvalidTaskAssignmentException(
+                "Invalid task assignment",
+                "Assigned department must match the user's role."
+            );
         }
 
         Project project = projectRepository.findByProjectId(projectId)
@@ -179,6 +207,7 @@ public class ProjectService {
             .description(request.getDescription())
             .assignedDepartment(request.getAssignedDepartment())
             .assignedTo(request.getAssignedTo())
+            .assignedBy(resolveCreatedBy())
             .plannedStart(request.getPlannedStart())
             .plannedEnd(request.getPlannedEnd())
             .actualStart(request.getActualStart())
@@ -205,6 +234,12 @@ public class ProjectService {
         long completedTasks = taskRepository.countByProjectProjectIdAndStatus(
             project.getProjectId(), TaskStatus.COMPLETED);
 
+        List<MilestoneResponse> milestones = milestoneRepository
+            .findByProjectProjectIdOrderByOrderNumberAsc(project.getProjectId())
+            .stream()
+            .map(this::mapMilestoneToResponse)
+            .collect(Collectors.toList());
+
         return ProjectResponse.builder()
             .projectId(project.getProjectId())
             .projectName(project.getProjectName())
@@ -215,9 +250,10 @@ public class ProjectService {
             .endDate(project.getEndDate())
             .status(project.getStatus().getDisplayName())
             .budget(project.getBudget())
-            // .createdBy removed
+            .createdBy(project.getCreatedBy())
             .createdAt(project.getCreatedAt())
             .updatedAt(project.getUpdatedAt())
+            .milestones(milestones)
             .totalMilestones((int) totalMilestones)
             .completedMilestones((int) completedMilestones)
             .totalTasks((int) totalTasks)
@@ -252,12 +288,21 @@ public class ProjectService {
             .description(task.getDescription())
             .assignedDepartment(task.getAssignedDepartment().name())
             .assignedTo(task.getAssignedTo())
+            .assignedBy(task.getAssignedBy())
             .plannedStart(task.getPlannedStart())
             .plannedEnd(task.getPlannedEnd())
             .actualStart(task.getActualStart())
             .actualEnd(task.getActualEnd())
             .status(task.getStatus().getDisplayName())
             .build();
+    }
+
+    private String resolveCreatedBy() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+            return "unknown";
+        }
+        return authentication.getName();
     }
 
     public NotificationService getNotificationService() {
