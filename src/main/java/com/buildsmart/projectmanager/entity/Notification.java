@@ -22,6 +22,12 @@ public class Notification {
     @Column(name = "user_id", nullable = false, length = 50)
     private String userId;
 
+    @Column(name = "notification_from", length = 50)
+    private String notificationFrom;
+
+    @Column(name = "notification_to", length = 50)
+    private String notificationTo;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "project_id", nullable = false)
     private Project project;

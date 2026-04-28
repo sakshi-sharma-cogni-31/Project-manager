@@ -8,6 +8,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+
 import java.util.List;
 import java.util.Map;
 
@@ -49,5 +52,43 @@ public class NotificationController {
     public ResponseEntity<Map<String, Integer>> markAllAsRead(@PathVariable String userId) {
         int count = notificationService.markAllAsRead(userId);
         return ResponseEntity.ok(Map.of("markedCount", count));
+    }
+
+    @GetMapping("/me")
+    @Operation(summary = "Get notifications for current user")
+    public ResponseEntity<List<NotificationResponse>> getNotificationsForCurrentUser() {
+        String userId = resolveCurrentUserId();
+        return ResponseEntity.ok(notificationService.getNotificationsForCurrentUser(userId));
+    }
+
+    @GetMapping("/from/{userId}")
+    @Operation(summary = "Get notifications sent by a user")
+    public ResponseEntity<List<NotificationResponse>> getNotificationsFrom(@PathVariable String userId) {
+        return ResponseEntity.ok(notificationService.getNotificationsByFrom(userId));
+    }
+
+    @GetMapping("/to/{userId}")
+    @Operation(summary = "Get notifications sent to a user")
+    public ResponseEntity<List<NotificationResponse>> getNotificationsTo(@PathVariable String userId) {
+        return ResponseEntity.ok(notificationService.getNotificationsByTo(userId));
+    }
+
+    @GetMapping("/search")
+    @Operation(summary = "Search notifications by sender or recipient")
+    public ResponseEntity<List<NotificationResponse>> searchNotifications(
+            @RequestParam(required = false) String notificationFrom,
+            @RequestParam(required = false) String notificationTo) {
+        if (notificationFrom != null && !notificationFrom.isBlank()) {
+            return ResponseEntity.ok(notificationService.getNotificationsByFrom(notificationFrom));
+        }
+        if (notificationTo != null && !notificationTo.isBlank()) {
+            return ResponseEntity.ok(notificationService.getNotificationsByTo(notificationTo));
+        }
+        return ResponseEntity.ok(List.of());
+    }
+
+    private String resolveCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null ? authentication.getName() : "";
     }
 }

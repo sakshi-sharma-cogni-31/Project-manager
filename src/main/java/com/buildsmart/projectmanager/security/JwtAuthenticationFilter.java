@@ -61,7 +61,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
 
                 String role = profileResponse.data().role().toUpperCase(Locale.ROOT);
-                if (!"ADMIN".equals(role) && !"PROJECT_MANAGER".equals(role)) {
+                if (!"ADMIN".equals(role) && !"PROJECT_MANAGER".equals(role)
+                        && !"VENDOR".equals(role) && !"SITE_ENGINEER".equals(role)
+                        && !"SAFETY_OFFICER".equals(role) && !"FINANCE_OFFICER".equals(role)) {
                     response.sendError(HttpServletResponse.SC_FORBIDDEN, "Access denied for role: " + role);
                     return;
                 }

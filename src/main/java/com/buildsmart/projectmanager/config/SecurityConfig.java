@@ -37,6 +37,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/swagger-ui/**", "/v3/api-docs/**", "/swagger-ui.html", "/api-docs/**", "/actuator/health").permitAll()
+                .requestMatchers("/notifications/**").hasAnyRole("ADMIN", "PROJECT_MANAGER", "VENDOR", "SITE_ENGINEER", "SAFETY_OFFICER", "FINANCE_OFFICER")
                 .anyRequest().hasAnyRole("ADMIN", "PROJECT_MANAGER")
             )
             .exceptionHandling(ex -> ex

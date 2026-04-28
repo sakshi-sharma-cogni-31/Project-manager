@@ -27,6 +27,8 @@ public class NotificationService {
         Notification notification = Notification.builder()
             .notificationId(idGeneratorService.generateNotificationId())
             .userId(task.getAssignedTo())
+            .notificationFrom(task.getAssignedBy())
+            .notificationTo(task.getAssignedTo())
             .project(task.getProject())
             .type(NotificationType.TASK_ASSIGNED)
             .title("New Task Assigned: " + task.getTaskId())
@@ -76,6 +78,29 @@ public class NotificationService {
         return notificationRepository.markAllAsReadForUser(userId);
     }
 
+    @Transactional(readOnly = true)
+    public List<NotificationResponse> getNotificationsForCurrentUser(String userId) {
+        return notificationRepository.findByNotificationToOrderByCreatedAtDesc(userId)
+            .stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificationResponse> getNotificationsByFrom(String notificationFrom) {
+        return notificationRepository.findByNotificationFromOrderByCreatedAtDesc(notificationFrom)
+            .stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificationResponse> getNotificationsByTo(String notificationTo) {
+        return notificationRepository.findByNotificationToOrderByCreatedAtDesc(notificationTo)
+            .stream()
+            .map(this::mapToResponse)
+            .collect(Collectors.toList());
+    }
 
     private NotificationResponse mapToResponse(Notification notification) {
         return NotificationResponse.builder()
@@ -86,6 +111,8 @@ public class NotificationService {
             .message(notification.getMessage())
             .isRead(notification.getIsRead())
             .createdAt(notification.getCreatedAt())
+            .notificationFrom(notification.getNotificationFrom())
+            .notificationTo(notification.getNotificationTo())
             .relatedTaskId(notification.getRelatedTask() != null 
                 ? notification.getRelatedTask().getTaskId() : null)
             .relatedApprovalId(notification.getRelatedApproval() != null 

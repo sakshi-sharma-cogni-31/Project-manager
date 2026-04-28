@@ -19,4 +19,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     @Modifying
     @Query("UPDATE Notification n SET n.isRead = true WHERE n.userId = :userId AND n.isRead = false")
     int markAllAsReadForUser(String userId);
+    
+    List<Notification> findByNotificationToOrderByCreatedAtDesc(String notificationTo);
+    List<Notification> findByNotificationFromOrderByCreatedAtDesc(String notificationFrom);
 }
